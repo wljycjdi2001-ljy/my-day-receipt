@@ -33,11 +33,13 @@ import { ThermalReceiptCard } from "./ThermalReceiptCard";
 
 const STORAGE_KEY = "mdr_state_v1";
 
+type LocalizedPs = { ko?: string; en?: string };
+
 interface PersistedState {
   locale: Locale;
   receipts: ReceiptRecord[];
   memories: MemoryFact[];
-  haruDropPs: string | { ko: string; en: string } | null;
+  haruDropPs: LocalizedPs | null;
   keepsake: KeepsakeState;
   nextSerial: number;
 }
@@ -58,9 +60,7 @@ export function MyDayReceiptApp() {
 
   const [receipts, setReceipts] = useState<ReceiptRecord[]>([]);
   const [memories, setMemories] = useState<MemoryFact[]>([]);
-  const [haruDropPs, setHaruDropPs] = useState<
-    string | { ko: string; en: string } | null
-  >(null);
+  const [haruDropPs, setHaruDropPs] = useState<LocalizedPs | null>(null);
   const [keepsake, setKeepsake] = useState<KeepsakeState>(DEFAULT_KEEPSAKE);
   const [nextSerial, setNextSerial] = useState(1);
 
@@ -76,16 +76,25 @@ export function MyDayReceiptApp() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const drop = useMemo(() => getTimeOfDayDrop(), []);
 
-  // Load saved guest state cleanly on mount
+  // Load saved guest state cleanly on mount (supports ?reset=1 for fresh demo replay)
   useEffect(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reset") === "1") {
+        localStorage.removeItem(STORAGE_KEY);
+        window.history.replaceState({}, "", window.location.pathname);
+        setHydrated(true);
+        return;
+      }
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedState>;
         if (parsed.locale) setLocale(parsed.locale);
         if (Array.isArray(parsed.receipts)) setReceipts(parsed.receipts);
         if (Array.isArray(parsed.memories)) setMemories(parsed.memories);
-        if (parsed.haruDropPs) setHaruDropPs(parsed.haruDropPs);
+        if (parsed.haruDropPs && typeof parsed.haruDropPs === "object") {
+          setHaruDropPs(parsed.haruDropPs);
+        }
         if (parsed.keepsake) setKeepsake(parsed.keepsake);
         if (typeof parsed.nextSerial === "number") setNextSerial(parsed.nextSerial);
       }
@@ -203,8 +212,11 @@ export function MyDayReceiptApp() {
       playThermalPrintSfx(muted);
       setReceipts((prev) => [newReceipt, ...prev]);
       setMemories(data.memories || memories);
-      if (data.haruDropPsByLocale) setHaruDropPs(data.haruDropPsByLocale);
-      else if (data.haruDropPs) setHaruDropPs(data.haruDropPs);
+      if (data.haruDropPsByLocale) {
+        setHaruDropPs(data.haruDropPsByLocale);
+      } else if (data.haruDropPs) {
+        setHaruDropPs({ [locale]: data.haruDropPs });
+      }
       setNextSerial((n) => n + 1);
       setLatestReceiptId(newReceipt.id);
       advanceKeepsakeSlot(false);
@@ -272,12 +284,7 @@ export function MyDayReceiptApp() {
 
   const latestReceipt = receipts.find((r) => r.id === latestReceiptId) || receipts[0] || null;
 
-  const resolvedHaruDropPs =
-    typeof haruDropPs === "string"
-      ? haruDropPs
-      : haruDropPs
-        ? haruDropPs[locale]
-        : null;
+  const resolvedHaruDropPs = haruDropPs?.[locale] || null;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-studio-950 shadow-2xl">

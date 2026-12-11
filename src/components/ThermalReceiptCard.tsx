@@ -309,8 +309,8 @@ export function ThermalReceiptCard({
                         ? "보이스 준비 중 (TTS 키 연동)"
                         : "Voice ready w/ TTS key"
                       : locale === "ko"
-                        ? `HARU 보이스 · 0:0${receipt.voiceDurationSec || 6}`
-                        : `HARU Voice · 0:0${receipt.voiceDurationSec || 6}`}
+                        ? `HARU 보이스 · 0:${String(receipt.voiceDurationSec || 6).padStart(2, "0")}`
+                        : `HARU Voice · 0:${String(receipt.voiceDurationSec || 6).padStart(2, "0")}`}
                 </span>
                 <Volume2 className="h-3 w-3 opacity-60" />
               </button>

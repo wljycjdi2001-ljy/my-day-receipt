@@ -41,6 +41,48 @@ export function sanitizeReceiptOutput(
 }
 
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL || "gemini-2.5-flash-lite";
+
+function isRetryableStatus(err: unknown): boolean {
+  const status = (err as { status?: number })?.status;
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    status === 503 ||
+    status === 429 ||
+    status === 500 ||
+    msg.includes("503") ||
+    msg.includes("UNAVAILABLE") ||
+    msg.includes("high demand")
+  );
+}
+
+async function generateWithRetryAndFailover<T>(
+  runner: (model: string) => Promise<T>
+): Promise<{ result: T; modelUsed: string; attempts: number }> {
+  const plan = [PRIMARY_MODEL, PRIMARY_MODEL, BACKUP_MODEL];
+  let lastErr: unknown;
+
+  for (let i = 0; i < plan.length; i++) {
+    const model = plan[i];
+    try {
+      const result = await runner(model);
+      return { result, modelUsed: model, attempts: i + 1 };
+    } catch (err) {
+      lastErr = err;
+      const retryable = isRetryableStatus(err);
+      console.warn(
+        `[gemini] attempt ${i + 1}/${plan.length} (${model}) failed (retryable=${retryable}):`,
+        err instanceof Error ? err.message : err
+      );
+      if (i < plan.length - 1) {
+        // Brief backoff on transient 503/429 before retry or backup model failover
+        await new Promise((r) => setTimeout(r, retryable ? 450 : 120));
+      }
+    }
+  }
+
+  throw lastErr;
+}
 
 /**
  * Single-pass Gemini Multimodal receipt generator.
@@ -123,17 +165,19 @@ Output STRICTLY valid JSON matching this exact shape:
   parts.push({ text: userPrompt });
 
   try {
-    const response = await ai.models.generateContent({
-      model: PRIMARY_MODEL,
-      contents: [{ role: "user", parts }],
-      config: {
-        systemInstruction: HARU_PERSONA.systemPrompt[params.locale],
-        responseMimeType: "application/json",
-        temperature: 0.85,
-      },
+    const { result: rawText } = await generateWithRetryAndFailover(async (model) => {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts }],
+        config: {
+          systemInstruction: HARU_PERSONA.systemPrompt[params.locale],
+          responseMimeType: "application/json",
+          temperature: 0.85,
+        },
+      });
+      return response.text?.trim() || "";
     });
 
-    const rawText = response.text?.trim() || "";
     const parsed = JSON.parse(rawText);
     const validated = GeminiReceiptOutputSchema.parse(parsed);
     return {
@@ -193,15 +237,18 @@ Fan: ${params.userMessage}
 Reply as HARU in 1-2 short natural sentences (<= 110 chars). Zero emojis or banned phrases. Plain text only.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: PRIMARY_MODEL,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction: HARU_PERSONA.systemPrompt[params.locale],
-        temperature: 0.85,
-      },
+    const { result: rawText } = await generateWithRetryAndFailover(async (model) => {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        config: {
+          systemInstruction: HARU_PERSONA.systemPrompt[params.locale],
+          temperature: 0.85,
+        },
+      });
+      return response.text || "";
     });
-    const text = sanitizeHaruText(response.text || "");
+    const text = sanitizeHaruText(rawText);
     if (!text) throw new Error("Empty reply");
     return { reply: text.slice(0, 140), source: "gemini" };
   } catch {

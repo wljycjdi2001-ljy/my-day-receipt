@@ -168,8 +168,8 @@ export function HaruDropBanner({
                         ? "보이스 대기 (ElevenLabs 키 연결 시 활성화)"
                         : "Voice ready w/ ElevenLabs key"
                       : locale === "ko"
-                        ? `HARU 데일리 보이스 · 0:0${drop.voiceDurationSec}`
-                        : `HARU Daily Voice · 0:0${drop.voiceDurationSec}`}
+                        ? `HARU 데일리 보이스 · 0:${String(drop.voiceDurationSec).padStart(2, "0")}`
+                        : `HARU Daily Voice · 0:${String(drop.voiceDurationSec).padStart(2, "0")}`}
                 </span>
               </button>
 

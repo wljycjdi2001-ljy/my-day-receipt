@@ -67,3 +67,9 @@
     - 실패 2건(`C11`, `C14` 영문): `items[].label`이 27~30자일 때 엄격한 `Zod .max(26)`가 정상 LLM 응답을 통째로 버리고 Fallback으로 떨어뜨림.
     - 감각 결함 발견: 프롬프트 예시 `"2절 브릿지"`에 과적합(앵커링)되어 반복 출력 + 사진 미첨부 케이스(`C12`)에서 없는 얼음컵 환각.
   - **Run 3 (Zod 기본 구조 검사 + 정제 함수 분리 + 프롬프트 예시 반복 제거):** **`15/15 (100%)`, `avg=1,209ms`, `p95=1,939ms`, `min=985ms`**.
+
+- **실전 8단계 라이브 종단 테스트 (`http://localhost:3000/?reset=1`, `390×844`):**
+  - 1차 실행 중 `POST /api/reply`는 `1,345ms` 라이브 Gemini 성공, 그러나 `POST /api/receipt`에서 `HTTP 503 UNAVAILABLE ("high demand")`가 발생해 단발 호출 구조가 즉시 Fallback으로 떨어짐.
+  - 추가 발견 소소 이슈: `voiceDurationSec === 10`일 때 `0:010` 표기, 한국어 커스텀 영수증 출력 후 `EN` 전환 시 한국어 `P.S.` 잔류, 신규 세션 재체험용 `?reset=1` 부재.
+  - 해결: `src/lib/gemini.ts`에 `generateWithRetryAndFailover()` (`503/429` 시 `450ms` 대기 후 1회 재시도 → 백업 모델 `gemini-2.5-flash-lite` 전환) 추가, `padStart(2, "0")` 및 `{ ko?, en? }` 언어별 `P.S.` 분리, `?reset=1` 지원 추가.
+  - 재검증 결과: **8/8 전체 PASS** (`source: "gemini"`, 기억 콜백 정상 출력, `0:10` 정상, `KR→EN` 전환 깨끗, 콘솔/HTTP 에러 0건).
