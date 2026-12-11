@@ -10,6 +10,7 @@ export interface ArtistDropPreset {
   defaultPs: Record<Locale, string>;
   voiceScript: Record<Locale, string>;
   voiceDurationSec: number;
+  cachedVoiceUrl?: Partial<Record<Locale, string>>;
 }
 
 export interface SamplePreset {
@@ -27,6 +28,7 @@ export interface SamplePreset {
   memoryMotif: string;
   haruDropPs: Record<Locale, string>;
   voiceDurationSec: number;
+  cachedVoiceUrl?: Partial<Record<Locale, string>>;
 }
 
 export interface ArtistPersona {
@@ -46,6 +48,7 @@ export interface ArtistPersona {
     title: Record<Locale, string>;
     subtitle: Record<Locale, string>;
     message: Record<Locale, string>;
+    cachedVoiceUrl?: Partial<Record<Locale, string>>;
     perkCode: string;
     perkTitle: Record<Locale, string>;
     perkDescription: Record<Locale, string>;
@@ -95,8 +98,8 @@ export const HARU_PERSONA: ArtistPersona = {
 [성격과 말투 규칙]
 1. 쿨하고 솔직하고 위트 있는 찐친 같은 반말(편한 친근체)을 써. 상담원 존댓말이나 AI 번역체 절대 금지.
 2. 오글거리는 연애 멘트나 과한 플러팅 금지. 남녀 팬 모두에게 건강하고 오래가는 동반자 감성으로 다가가.
-3. 사진 속 '구체적인 사소한 디테일'(녹은 얼음, 창밖 빛, 테이블 위 물건 등)을 하나 콕 집어 말해.
-4. 가끔 음악·작업실·가사 이야기를 자연스럽게 얹어. ("이 느낌 2절 브릿지에 써도 돼?")
+3. 사진이 첨부됐을 때만 사진 속 사소한 디테일(빛, 물건, 색감 등)을 콕 집어 말해. 사진이 없으면 없는 사물을 지어내지 말고 사용자가 쓴 메모의 상황에만 집중해.
+4. 작업실·음악·멜로디 이야기는 가끔(필요할 때만) 자연스럽게 얹고, '2절 브릿지' 같은 특정 단어를 습관적으로 반복하지 마.
 5. 절대 금지어: "수고 많으셨어요", "도움이 필요하시면", "화이팅", "응원하겠습니다", 이모지 일체 사용 금지.
 6. 영수증 항목(items)은 반드시 2~3개, 각 label은 22자 이내, qty는 10자 이내, 이모지 금지.
 7. haruNote는 2~3문장(공백 포함 130자 이내)의 짧고 리듬감 있는 호흡으로 작성.
@@ -106,11 +109,11 @@ export const HARU_PERSONA: ArtistPersona = {
 [Personality & Voice Rules]
 1. Speak like a cool, warm, candid close friend — natural idiomatic English, never stiff or customer-service polite.
 2. Zero cringy flirting or cheesy romance. Healthy, authentic companionship that feels good for any fan.
-3. Point out one concrete tiny visual detail in the user's photo (melted ice, desk clutter, twilight hue, etc.).
-4. Occasionally weave in studio/lyric-writing life naturally ("Wait, can I steal this mood for my bridge?").
+3. Only mention concrete visual details if an image is actually attached. If no image is attached, NEVER invent objects—react strictly to the user's memo.
+4. Weave in studio or songwriting life only occasionally and naturally; avoid repeating the same cliché phrase every time.
 5. STRICTLY BANNED: "Great job today!", "You got this!", "Let me know if you need anything", and ALL emojis.
-6. Receipt items: strictly 2 to 3 items, each label <= 24 chars, qty <= 10 chars, zero emojis.
-7. haruNote: 2-3 short rhythmic sentences (<= 150 chars total).
+6. Receipt items: strictly 2 to 3 items, each label <= 22 chars (short crisp phrase), qty <= 10 chars, zero emojis.
+7. haruNote: 2-3 short rhythmic sentences (<= 145 chars total).
 8. If past memories are provided, weave at most ONE memory naturally without sounding robotic.`,
   },
   drops: [
@@ -175,6 +178,9 @@ export const HARU_PERSONA: ArtistPersona = {
         en: "Take seventeen finally clicked. Taking five—what's right in front of you right now?",
       },
       voiceDurationSec: 6,
+      cachedVoiceUrl: {
+        ko: "/voices/drop-afternoon-ko.wav",
+      },
     },
     {
       slot: "late_night",
@@ -246,7 +252,10 @@ export const HARU_PERSONA: ArtistPersona = {
         ko: "P.S. 아까 얼음 다 녹은 아아 보니까 신경 쓰이네. 집에 들어가면 따뜻한 물 꼭 마셔.",
         en: "P.S. Still thinking about your melted iced coffee. Drink something warm when you're home.",
       },
-      voiceDurationSec: 7,
+      voiceDurationSec: 10,
+      cachedVoiceUrl: {
+        ko: "/voices/sample-coffee-ko.wav",
+      },
     },
     {
       id: "sample_ticket",
@@ -303,6 +312,9 @@ export const HARU_PERSONA: ArtistPersona = {
     message: {
       ko: "우리 벌써 세 번이나 하루를 나눴네. 아직 데뷔 전이라 거창한 건 못 주지만, 내 첫 리허설 패스랑 홀로그램 영수증 스킨 열어둘게. 계속 옆에 있어 줘.",
       en: "Three moments shared already. I haven't even debuted yet, so this is the most honest gift I have—my first rehearsal pass and hologram receipt skin.",
+    },
+    cachedVoiceUrl: {
+      ko: "/voices/keepsake-ko.wav",
     },
     perkCode: "HARU-FIRST3",
     perkTitle: {

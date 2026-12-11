@@ -119,6 +119,7 @@ export async function POST(req: NextRequest) {
         haruNote: noteText,
         userNote: sample.userMemo[locale],
         sampleId: sample.id,
+        voiceUrl: sample.cachedVoiceUrl?.[locale] || null,
         voiceDurationSec: sample.voiceDurationSec,
         replies: [],
         latencyMs: Date.now() - startedAt,

@@ -5,23 +5,23 @@ export type Locale = "ko" | "en";
 export type ReceiptKind = "haru_drop" | "daily" | "special_holo";
 
 /**
- * Hard layout constraints enforced at the Zod schema boundary
- * so the HTML5 2D Canvas 1080x1920 share renderer stays 100% deterministic
- * across iOS Safari, Android Chrome, and Desktop.
+ * Intake schema accepts raw LLM JSON without discarding good responses on slight
+ * character overflow; hard Canvas 2D limits (<=26 / <=12 / <=160) are then enforced
+ * deterministically by sanitizeReceiptOutput().
  */
 export const ReceiptItemSchema = z.object({
-  label: z.string().min(1).max(26),
-  qty: z.string().min(1).max(12),
+  label: z.string().min(1),
+  qty: z.string().min(1),
 });
 
 export const GeminiReceiptOutputSchema = z.object({
-  locationTag: z.string().min(1).max(28),
-  moodTag: z.string().min(1).max(22),
-  items: z.array(ReceiptItemSchema).min(2).max(3),
-  haruNote: z.string().min(8).max(160),
-  memorySummary: z.string().min(2).max(48),
-  memoryMotif: z.string().min(2).max(24),
-  haruDropPs: z.string().min(4).max(76),
+  locationTag: z.string().min(1),
+  moodTag: z.string().min(1),
+  items: z.array(ReceiptItemSchema).min(2).max(5),
+  haruNote: z.string().min(8),
+  memorySummary: z.string().min(2),
+  memoryMotif: z.string().min(2),
+  haruDropPs: z.string().min(4),
 });
 
 export type ReceiptItem = z.infer<typeof ReceiptItemSchema>;

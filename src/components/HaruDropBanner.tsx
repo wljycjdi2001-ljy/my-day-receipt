@@ -21,7 +21,9 @@ export function HaruDropBanner({
   const [voiceState, setVoiceState] = useState<
     "idle" | "loading" | "playing" | "unavailable"
   >("idle");
-  const [cachedUrl, setCachedUrl] = useState<string | null>(null);
+  const [cachedUrl, setCachedUrl] = useState<string | null>(
+    drop.cachedVoiceUrl?.[locale] || null
+  );
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   async function handleVoiceToggle() {
@@ -33,8 +35,9 @@ export function HaruDropBanner({
       return;
     }
 
-    if (cachedUrl) {
-      playUrl(cachedUrl);
+    const staticUrl = drop.cachedVoiceUrl?.[locale] || cachedUrl;
+    if (staticUrl) {
+      playUrl(staticUrl);
       return;
     }
 

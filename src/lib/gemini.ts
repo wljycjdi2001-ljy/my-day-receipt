@@ -40,6 +40,8 @@ export function sanitizeReceiptOutput(
   };
 }
 
+const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
 /**
  * Single-pass Gemini Multimodal receipt generator.
  * Image bytes live strictly in memory during the request and are never persisted (Zero-Retention).
@@ -54,7 +56,9 @@ export async function generateReceiptWithGemini(params: {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return {
-      output: buildSmartFallbackReceipt(params.locale, params.userNote, params.memories),
+      output: sanitizeReceiptOutput(
+        buildSmartFallbackReceipt(params.locale, params.userNote, params.memories)
+      ),
       source: "fallback",
     };
   }
@@ -120,7 +124,7 @@ Output STRICTLY valid JSON matching this exact shape:
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: PRIMARY_MODEL,
       contents: [{ role: "user", parts }],
       config: {
         systemInstruction: HARU_PERSONA.systemPrompt[params.locale],
@@ -139,7 +143,9 @@ Output STRICTLY valid JSON matching this exact shape:
   } catch (err) {
     console.error("[gemini] receipt generation fallback:", err);
     return {
-      output: buildSmartFallbackReceipt(params.locale, params.userNote, params.memories),
+      output: sanitizeReceiptOutput(
+        buildSmartFallbackReceipt(params.locale, params.userNote, params.memories)
+      ),
       source: "fallback",
     };
   }
@@ -188,7 +194,7 @@ Reply as HARU in 1-2 short natural sentences (<= 110 chars). Zero emojis or bann
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: PRIMARY_MODEL,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: {
         systemInstruction: HARU_PERSONA.systemPrompt[params.locale],

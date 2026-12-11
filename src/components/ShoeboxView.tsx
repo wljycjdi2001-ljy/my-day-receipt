@@ -1,8 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
-import { Check, Copy, Gift, Lock, Sparkles, Ticket } from "lucide-react";
+import React, { useRef, useState } from "react";
+import {
+  Check,
+  Copy,
+  Gift,
+  Loader2,
+  Lock,
+  Play,
+  Sparkles,
+  Square,
+  Ticket,
+} from "lucide-react";
 import { HARU_PERSONA } from "@/lib/artists/haru";
+import { unlockAudioOnGesture } from "@/lib/sound";
 import type { KeepsakeState, Locale, ReceiptRecord } from "@/lib/types";
 import { ThermalReceiptCard } from "./ThermalReceiptCard";
 
@@ -22,6 +33,56 @@ export function ShoeboxView({
   onShareSuccess,
 }: ShoeboxViewProps) {
   const [copiedCode, setCopiedCode] = useState(false);
+  const [voiceState, setVoiceState] = useState<
+    "idle" | "loading" | "playing" | "unavailable"
+  >("idle");
+  const [cachedVoiceUrl, setCachedVoiceUrl] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  function playKeepsakeUrl(url: string) {
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    audio.onended = () => setVoiceState("idle");
+    audio.onerror = () => setVoiceState("unavailable");
+    setVoiceState("playing");
+    void audio.play().catch(() => setVoiceState("unavailable"));
+  }
+
+  async function handlePlayKeepsakeVoice() {
+    unlockAudioOnGesture();
+    if (voiceState === "playing" && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      setVoiceState("idle");
+      return;
+    }
+    const staticUrl =
+      HARU_PERSONA.keepsake.cachedVoiceUrl?.[locale] || cachedVoiceUrl;
+    if (staticUrl) {
+      playKeepsakeUrl(staticUrl);
+      return;
+    }
+    setVoiceState("loading");
+    try {
+      const res = await fetch("/api/voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: HARU_PERSONA.keepsake.message[locale],
+          locale,
+        }),
+      });
+      const data = await res.json();
+      if (data.available && data.audioDataUrl) {
+        setCachedVoiceUrl(data.audioDataUrl);
+        playKeepsakeUrl(data.audioDataUrl);
+      } else {
+        setVoiceState("unavailable");
+      }
+    } catch {
+      setVoiceState("unavailable");
+    }
+  }
 
   function handleCopyCode() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -107,24 +168,53 @@ export function ShoeboxView({
                 &ldquo;{HARU_PERSONA.keepsake.message[locale]}&rdquo;
               </p>
 
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={onToggleHoloSkin}
-                  className={`rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold transition active:scale-95 ${
-                    keepsake.holoSkinEnabled
-                      ? "bg-purple-700 text-white"
-                      : "border border-purple-400 bg-white/80 text-purple-800"
-                  }`}
-                >
-                  {keepsake.holoSkinEnabled
-                    ? locale === "ko"
-                      ? "홀로그램 스킨 적용 중 ✓"
-                      : "Holo Skin Active ✓"
-                    : locale === "ko"
-                      ? "홀로그램 스킨 켜기"
-                      : "Enable Holo Skin"}
-                </button>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePlayKeepsakeVoice}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold transition active:scale-95 ${
+                      voiceState === "playing"
+                        ? "bg-ink-900 text-paper-50"
+                        : "border border-purple-400/70 bg-white/90 text-purple-900"
+                    }`}
+                  >
+                    {voiceState === "loading" ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : voiceState === "playing" ? (
+                      <Square className="h-3 w-3 fill-current" />
+                    ) : (
+                      <Play className="h-3 w-3 fill-current" />
+                    )}
+                    <span>
+                      {voiceState === "playing"
+                        ? locale === "ko"
+                          ? "시크릿 보이스 재생 중"
+                          : "Playing Secret Voice"
+                        : locale === "ko"
+                          ? "시크릿 감사 보이스"
+                          : "Secret Thank-You Voice"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onToggleHoloSkin}
+                    className={`rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold transition active:scale-95 ${
+                      keepsake.holoSkinEnabled
+                        ? "bg-purple-700 text-white"
+                        : "border border-purple-400 bg-white/80 text-purple-800"
+                    }`}
+                  >
+                    {keepsake.holoSkinEnabled
+                      ? locale === "ko"
+                        ? "홀로그램 스킨 적용 중 ✓"
+                        : "Holo Skin Active ✓"
+                      : locale === "ko"
+                        ? "홀로그램 스킨 켜기"
+                        : "Enable Holo Skin"}
+                  </button>
+                </div>
                 <span className="font-hand text-xs italic text-purple-800">
                   — HARU
                 </span>

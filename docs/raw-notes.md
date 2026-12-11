@@ -51,3 +51,19 @@
   - TTS(`ELEVENLABS_API_KEY`) 귀 검증 미완료 → 동적 TTS vs 사전 큐레이션 보이스 풀 최종 Go/Kill 결정 필요.
   - 실제 iPhone Safari / Android 실기기에서 `9:16` Canvas 한글 폰트 렌더링 및 `Web Share API` 테스트 필요.
   - Git 커밋 작성자 이메일이 `.local` 자동값으로 설정되어 있어 GitHub 푸시 전 `user.name`/`user.email` 정리 필요.
+
+## 2026-12-11 (Day 2 — Voice PoC & Live Gemini 15-Case Eval)
+- **Voice PoC 실측 (`scripts/poc-voice.ts`):**
+  - ElevenLabs 무료 티어 조사 결과, 한국어 커뮤니티 보이스 API 호출 시 `HTTP 402 Payment Required` 차단 확인.
+  - `gemini-2.5-flash-preview-tts` 전환 및 44바이트 RIFF/WAV 헤더(`src/lib/audio-wav.ts`) 구현 후 3개 후보 청음·속도 실측:
+    - `Leda`: `13,988ms`, `컵에 → 코베` 발음 미세 뭉개짐, 다소 나레이션 톤.
+    - `Aoede`: `8,348ms`, 정확한 한국어 발음 + 따뜻한 새벽 인디 호흡 → **최종 선정**.
+    - `Zephyr`: 3연속 호출 시 무료 티어 RPM 제한으로 `>54s` 대기 → 사전 캐싱 필수 실측 근거 확보.
+  - 정적 `0ms` 보이스 3종 생성 완료: `sample-coffee-ko.wav` (`497KB`), `drop-afternoon-ko.wav` (`346KB`, `6,669ms`), `keepsake-ko.wav` (`532KB`, `7,371ms`).
+  - `/api/voice`를 `메모리 캐시 → Gemini Aoede(15s timeout) → ElevenLabs 자동 폴백 → 무중단 텍스트` 4단 구조로 업그레이드.
+- **15-Case HARU Eval 실측 (`npm run eval:haru`):**
+  - **Run 1 (`models/gemini-2.5-flash`):** `0/15 (0%)`. 신규 키에서 `HTTP 404` deprecated 에러가 `try/catch` Fallback에 가려져 무음 실패 + Fallback이 `sanitizeReceiptOutput()`을 거치지 않아 `C02`/`C04`/`C12` 금지어·이모지 유출 적발.
+  - **Run 2 (`gemini-3.5-flash-lite`):** `13/15 (87%)`, `avg=1,217ms`, `p95=1,746ms`.
+    - 실패 2건(`C11`, `C14` 영문): `items[].label`이 27~30자일 때 엄격한 `Zod .max(26)`가 정상 LLM 응답을 통째로 버리고 Fallback으로 떨어뜨림.
+    - 감각 결함 발견: 프롬프트 예시 `"2절 브릿지"`에 과적합(앵커링)되어 반복 출력 + 사진 미첨부 케이스(`C12`)에서 없는 얼음컵 환각.
+  - **Run 3 (허용형 Zod Intake + 결정론적 슬라이스 정규화 + 프롬프트 디앵커링):** **`15/15 (100%)`, `avg=1,209ms`, `p95=1,939ms`, `min=985ms`**.
