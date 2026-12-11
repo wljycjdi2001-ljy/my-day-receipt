@@ -10,6 +10,8 @@ import {
 } from "@/lib/session";
 import type { MemoryFact, ReceiptRecord } from "@/lib/types";
 
+export const maxDuration = 30;
+
 const RequestSchema = z.object({
   locale: z.enum(["ko", "en"]).default("ko"),
   sampleId: z.enum(["sample_coffee", "sample_ticket"]).optional(),

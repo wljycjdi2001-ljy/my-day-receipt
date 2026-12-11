@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { pcmToWav } from "@/lib/audio-wav";
 
+export const maxDuration = 30;
+
 const VoiceRequestSchema = z.object({
   text: z.string().min(1).max(240),
   locale: z.enum(["ko", "en"]).default("ko"),
