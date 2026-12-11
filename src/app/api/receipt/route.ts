@@ -89,6 +89,7 @@ export async function POST(req: NextRequest) {
     let receipt: ReceiptRecord;
     let updatedMemories: MemoryFact[];
     let haruDropPs: string;
+    let haruDropPsByLocale: { ko: string; en: string } | undefined;
 
     if (sampleId) {
       const sample = HARU_PERSONA.samples.find((s) => s.id === sampleId);
@@ -130,6 +131,7 @@ export async function POST(req: NextRequest) {
         mood: sample.moodTag[locale],
       });
       haruDropPs = sample.haruDropPs[locale];
+      haruDropPsByLocale = sample.haruDropPs;
     } else {
       // Zero-Retention: imageBase64 lives strictly in function scope and is never persisted
       const { output, source } = await generateReceiptWithGemini({
@@ -171,6 +173,7 @@ export async function POST(req: NextRequest) {
       receipt,
       memories: updatedMemories,
       haruDropPs,
+      haruDropPsByLocale,
       remainingQuota: limit.remaining,
     });
     attachGuestCookie(res.headers, cookieValue);

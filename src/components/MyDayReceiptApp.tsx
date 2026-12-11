@@ -37,7 +37,7 @@ interface PersistedState {
   locale: Locale;
   receipts: ReceiptRecord[];
   memories: MemoryFact[];
-  haruDropPs: string | null;
+  haruDropPs: string | { ko: string; en: string } | null;
   keepsake: KeepsakeState;
   nextSerial: number;
 }
@@ -58,7 +58,9 @@ export function MyDayReceiptApp() {
 
   const [receipts, setReceipts] = useState<ReceiptRecord[]>([]);
   const [memories, setMemories] = useState<MemoryFact[]>([]);
-  const [haruDropPs, setHaruDropPs] = useState<string | null>(null);
+  const [haruDropPs, setHaruDropPs] = useState<
+    string | { ko: string; en: string } | null
+  >(null);
   const [keepsake, setKeepsake] = useState<KeepsakeState>(DEFAULT_KEEPSAKE);
   const [nextSerial, setNextSerial] = useState(1);
 
@@ -201,7 +203,8 @@ export function MyDayReceiptApp() {
       playThermalPrintSfx(muted);
       setReceipts((prev) => [newReceipt, ...prev]);
       setMemories(data.memories || memories);
-      if (data.haruDropPs) setHaruDropPs(data.haruDropPs);
+      if (data.haruDropPsByLocale) setHaruDropPs(data.haruDropPsByLocale);
+      else if (data.haruDropPs) setHaruDropPs(data.haruDropPs);
       setNextSerial((n) => n + 1);
       setLatestReceiptId(newReceipt.id);
       advanceKeepsakeSlot(false);
@@ -268,6 +271,13 @@ export function MyDayReceiptApp() {
   }
 
   const latestReceipt = receipts.find((r) => r.id === latestReceiptId) || receipts[0] || null;
+
+  const resolvedHaruDropPs =
+    typeof haruDropPs === "string"
+      ? haruDropPs
+      : haruDropPs
+        ? haruDropPs[locale]
+        : null;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-studio-950 shadow-2xl">
@@ -349,7 +359,7 @@ export function MyDayReceiptApp() {
             <HaruDropBanner
               drop={drop}
               locale={locale}
-              personalizedPs={haruDropPs}
+              personalizedPs={resolvedHaruDropPs}
             />
 
             {/* 2. PRINT MY DAY (Everyday Photo + 1-Line Memo + 2-Click Reviewer Samples) */}
@@ -421,8 +431,8 @@ export function MyDayReceiptApp() {
                 maxLength={100}
                 placeholder={
                   locale === "ko"
-                    ? "선택: 오늘 하루 짧은 한 줄 (비워도 사진만으로 OK)"
-                    : "Optional: 1 quick line about today (photo alone works)"
+                    ? "선택: 오늘 하루 한 줄 (사진만 올려도 OK)"
+                    : "Optional: 1 line about today (or photo only)"
                 }
                 className="mb-2.5 w-full rounded-xl border border-white/10 bg-studio-950 px-3.5 py-2.5 text-sm text-paper-50 placeholder:text-ink-500 focus:border-accent-amber/60 focus:outline-none"
               />

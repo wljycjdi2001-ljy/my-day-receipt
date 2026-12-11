@@ -140,7 +140,7 @@ export function ShoeboxView({
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="inline-flex items-center gap-1 rounded-md border border-accent-amber/40 bg-accent-amber/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-paper-50 transition hover:bg-accent-amber/25"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-accent-amber/40 bg-accent-amber/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-paper-50 transition hover:bg-accent-amber/25"
                 >
                   {copiedCode ? (
                     <Check className="h-3 w-3 text-emerald-400" />
