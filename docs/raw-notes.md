@@ -39,7 +39,7 @@
   - 결함 1: `KR → EN` 전환 시 `HARU'S DROP` 본문은 영어로 바뀌는데, 동적 기억 추신(`P.S.`)은 출력 시점의 단일 문자열(`string`)만 저장해 한국어로 남는 언어 혼재 발생 (`final_step_17.png` 캡처 확인).
   - 결함 2: `390px` 너비 `SHOEBOX`에서 팬 혜택 코드 버튼(`HARU-FIRST3`)이 하이픈 기준으로 2줄 줄바꿈됨.
   - 결함 3: `EN` 모드 메모 입력창 placeholder가 우측 끝에서 단어 중간(`"...(photo alon"`)으로 잘림.
-  - 해결: `/api/receipt` 응답에 `haruDropPsByLocale` 추가 및 상태 타입 확장(`string | { ko: string; en: string }`), 혜택 코드 버튼에 `shrink-0 whitespace-nowrap` 적용, 390px 기준 카피 길이 보정 후 `tsc --noEmit` 재통과 (`f100e89`).
+  - 해결: `/api/receipt` 응답에 `haruDropPsByLocale` 추가 및 상태 타입 확장(`string | { ko: string; en: string }`), 혜택 코드 버튼에 `shrink-0 whitespace-nowrap` 적용, 390px 기준 카피 길이 보정 후 `tsc --noEmit` 재통과 (`ea5b53e`).
   - 판단: 단순 문법 오류가 아니라 에러 0건 상태에서 글로벌 몰입을 깨는 UX 결함(기준 #3)이므로 `engineering-log.md` Entry #03 (`#Sensory`)으로 승격 기록.
 - 실기기 9:16 Canvas 공유 카드 첫 PoC 테스트 결과 (사용자 직접 발견!):
   - 긍정: 한글 폰트(`Noto Sans KR` / `Gowun Dodum`), 바코드, `1080×1920` 인스타 스토리 비율은 깨짐 없이 선명하게 렌더링됨.
