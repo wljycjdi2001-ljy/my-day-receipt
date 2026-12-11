@@ -1,0 +1,11 @@
+{
+  "name": "MY DAY RECEIPT — with HARU",
+  "short_name": "DAY RECEIPT",
+  "description": "Exchange daily memory receipts and voice notes with AI Artist HARU.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121110",
+  "theme_color": "#121110",
+  "orientation": "portrait",
+  "icons": []
+}
