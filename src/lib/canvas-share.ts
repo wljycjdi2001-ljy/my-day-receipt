@@ -54,10 +54,15 @@ function drawSerratedEdge(
   width: number,
   teethCount: number,
   toothHeight: number,
-  direction: "up" | "down"
+  direction: "up" | "down",
+  moveToStart: boolean
 ) {
   const step = width / teethCount;
-  ctx.moveTo(x, y);
+  if (moveToStart) {
+    ctx.moveTo(x, y);
+  } else {
+    ctx.lineTo(x, y);
+  }
   for (let i = 0; i < teethCount; i++) {
     const midX = x + i * step + step / 2;
     const endX = x + (i + 1) * step;
@@ -162,9 +167,9 @@ export async function renderInstagramStoryCard(
   ctx.shadowOffsetY = 28;
 
   ctx.beginPath();
-  drawSerratedEdge(ctx, cardX, cardY, cardW, 32, 16, "up");
+  drawSerratedEdge(ctx, cardX, cardY, cardW, 32, 16, "up", true);
   ctx.lineTo(cardX + cardW, cardY + cardH);
-  drawSerratedEdge(ctx, cardX + cardW, cardY + cardH, -cardW, 32, 16, "down");
+  drawSerratedEdge(ctx, cardX + cardW, cardY + cardH, -cardW, 32, 16, "down", false);
   ctx.closePath();
 
   if (isHolo) {

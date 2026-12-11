@@ -41,6 +41,11 @@
   - 결함 3: `EN` 모드 메모 입력창 placeholder가 우측 끝에서 단어 중간(`"...(photo alon"`)으로 잘림.
   - 해결: `/api/receipt` 응답에 `haruDropPsByLocale` 추가 및 상태 타입 확장(`string | { ko: string; en: string }`), 혜택 코드 버튼에 `shrink-0 whitespace-nowrap` 적용, 390px 기준 카피 길이 보정 후 `tsc --noEmit` 재통과 (`f100e89`).
   - 판단: 단순 문법 오류가 아니라 에러 0건 상태에서 글로벌 몰입을 깨는 UX 결함(기준 #3)이므로 `engineering-log.md` Entry #03 (`#Sensory`)으로 승격 기록.
+- 실기기 9:16 Canvas 공유 카드 첫 PoC 테스트 결과 (사용자 직접 발견!):
+  - 긍정: 한글 폰트(`Noto Sans KR` / `Gowun Dodum`), 바코드, `1080×1920` 인스타 스토리 비율은 깨짐 없이 선명하게 렌더링됨.
+  - 버그 발견: 영수증 종이 배경이 우상단 대각선 삼각형으로 반쪽만 채워지고, 하단 톱니만 분리되어 출력됨.
+  - 원인 분석: `src/lib/canvas-share.ts`의 `drawSerratedEdge()`가 호출될 때마다 무조건 `ctx.moveTo(x, y)`를 실행. 하단 톱니를 그릴 때 `moveTo()`가 다시 호출되면서 Canvas 2D가 이전 서브패스를 우하단→좌상단 대각선으로 자동 닫아버려 삼각형으로 채워짐.
+  - 해결: `moveToStart: boolean` 파라미터 추가 — 상단 톱니만 `ctx.moveTo`, 하단 톱니는 `ctx.lineTo`로 이어 단일 폐곡선(polygon) 유지. (`engineering-log.md` Entry #04 `#Sensory` 승격)
 - 미해결 / 다음 검증 과제:
   - `.env.local`에 `GEMINI_API_KEY` 미연결 상태 → 실제 사진 Vision 지연시간 실측 및 15-Case Eval 미실행.
   - TTS(`ELEVENLABS_API_KEY`) 귀 검증 미완료 → 동적 TTS vs 사전 큐레이션 보이스 풀 최종 Go/Kill 결정 필요.
