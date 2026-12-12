@@ -53,6 +53,17 @@ const DEFAULT_KEEPSAKE: KeepsakeState = {
   perkCode: HARU_PERSONA.keepsake.perkCode,
 };
 
+function formatLocalTimeLabel(date = new Date()): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  const hh24 = date.getHours();
+  const ampm = hh24 >= 12 ? "PM" : "AM";
+  const hh12 = String(hh24 % 12 || 12).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${yyyy}.${mm}.${dd} ${hh12}:${min} ${ampm}`;
+}
+
 export function MyDayReceiptApp() {
   const [hydrated, setHydrated] = useState(false);
   const [activeTab, setActiveTab] = useState<"today" | "shoebox">("today");
@@ -202,6 +213,7 @@ export function MyDayReceiptApp() {
           imageBase64,
           imageMimeType,
           userNote: sampleId ? undefined : userNote.trim() || undefined,
+          clientTimeLabel: formatLocalTimeLabel(),
           serialNo: nextSerial,
           memories,
         }),
@@ -276,7 +288,7 @@ export function MyDayReceiptApp() {
         locale,
         userMessage: message,
         receipt: target,
-        history: [...target.replies, userMsg],
+        history: target.replies,
         memories,
       }),
     });

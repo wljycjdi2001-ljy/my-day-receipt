@@ -81,7 +81,7 @@ const EVAL_CASES: EvalCase[] = [
         count: 1,
       },
     ],
-    expectMemoryHint: ["rain", "yesterday", "late", "work", "sun"],
+    expectMemoryHint: ["rain", "downpour", "yesterday", "late", "work", "sun"],
   },
   { id: "C14", name: "영문 초단문 (1 word)", locale: "en", userNote: "Exhausted." },
   { id: "C15", name: "장문 과부하 입력 (Canvas 규격 준수)", locale: "ko", userNote: "오늘 아침에 늦잠 자서 택시 타고 출근했는데 회의가 세 개 연속이었고 점심도 못 먹고 편의점 삼각김밥으로 때웠는데 퇴근길엔 노을이 예뻐서 그나마 살았어" },

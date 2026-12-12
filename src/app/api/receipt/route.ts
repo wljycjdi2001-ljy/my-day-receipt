@@ -20,6 +20,7 @@ const RequestSchema = z.object({
     .enum(["image/jpeg", "image/png", "image/webp"])
     .optional(),
   userNote: z.string().max(120).optional(),
+  clientTimeLabel: z.string().max(32).optional(),
   serialNo: z.number().int().min(1).max(9999).default(1),
   memories: z
     .array(
@@ -60,8 +61,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { locale, sampleId, imageBase64, imageMimeType, userNote, serialNo, memories } =
-      parsed.data;
+    const {
+      locale,
+      sampleId,
+      imageBase64,
+      imageMimeType,
+      userNote,
+      clientTimeLabel,
+      serialNo,
+      memories,
+    } = parsed.data;
+    const resolvedTimeLabel = clientTimeLabel?.trim() || formatTimeLabel();
 
     if (!sampleId && !imageBase64 && !userNote?.trim()) {
       return NextResponse.json(
@@ -114,7 +124,7 @@ export async function POST(req: NextRequest) {
         locale,
         artistId: HARU_PERSONA.id,
         createdAt: new Date().toISOString(),
-        timeLabel: formatTimeLabel(),
+        timeLabel: resolvedTimeLabel,
         locationTag: sample.locationTag[locale],
         moodTag: sample.moodTag[locale],
         items: sample.items[locale],
@@ -152,7 +162,7 @@ export async function POST(req: NextRequest) {
         locale,
         artistId: HARU_PERSONA.id,
         createdAt: new Date().toISOString(),
-        timeLabel: formatTimeLabel(),
+        timeLabel: resolvedTimeLabel,
         locationTag: output.locationTag,
         moodTag: output.moodTag,
         items: output.items,

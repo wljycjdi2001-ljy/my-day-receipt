@@ -92,3 +92,9 @@
   - **프로덕션 전용 버그 발견:** 첫 로드 시 콘솔에 `Uncaught Error: Minified React error #418` (Hydration Mismatch) 발생.
   - **원인:** `MyDayReceiptApp.tsx`에서 `useMemo(() => getTimeOfDayDrop(), [])`로 초기 시간대 드롭을 결정 → Vercel SSR 서버는 `UTC(17시, afternoon)`, 한국 브라우저는 `KST(02시, late_night)`로 렌더링해 서버·클라이언트 HTML이 불일치.
   - **해결:** 초기 상태는 고정 기본 슬롯(`drops[1]`)으로 SSR/클라이언트를 일치시키고, 마운트 직후 `useEffect` 안에서 `setDrop(getTimeOfDayDrop())`으로 사용자 현지 시간대 반영.
+
+- **실제 아이폰 프로덕션 실사용 테스트(스크린샷 6장 검수)에서 발견한 실전 버그 4건 수정:**
+  1. 문장 절단 버그: 사용자가 `"같이 화이팅하자"`라고 보내자 HARU가 `"화이팅 같은 뻔한 소리 말고..."`라고 답했는데, `sanitizeHaruText()`의 `.replaceAll("화이팅", "")`가 앞단어만 도려내 `"같은 뻔한 소리 말고..."`로 문장이 깨짐 → 맹목적 단어 삭제 제거, 이모지·고객센터 종결어만 안전 정제.
+  2. 미니 답장 중복 전송 & 클리셰/환각: `MyDayReceiptApp.tsx`가 `history`에 방금 보낸 `userMsg`를 포함해 보내고 서버가 다시 `userMessage`를 붙여 **같은 말이 두 번 전송**됨 + 책 사진만 올렸는데 `"책상 앞에 바르게 앉아 있던"` 환각 + 유저 영수증 `locationTag`에 `SEONGSU STUDIO` 누출 → `history` 중복 제거, 없는 인물·자세 환각 및 `SEONGSU STUDIO` 혼입 금지, 미니 답장 클리셰 제한.
+  3. 영수증 시각 9시간 오차: 아이폰 새벽 `02:39 AM (12/13)`인데 Vercel UTC 서버가 `2026.12.12 05:38 PM`으로 인쇄 → 클라이언트 현지 시각(`clientTimeLabel`) 전달로 해결.
+  4. `JSON.parse` 예외를 `generateWithRetryAndFailover` 안으로 이동해 드문 JSON 문법 오류도 자동 재시도로 복구.
