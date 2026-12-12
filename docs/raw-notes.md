@@ -84,3 +84,11 @@
   - `keepsake-ko.wav` (`7.4s`, `532KB`)
 - 실유저 테스트용 퍼널 계측 API(`src/app/api/events/route.ts`) + 클라이언트 fire-and-forget 트래커(`src/lib/analytics.ts`) + 선택형 Supabase 스키마(`supabase/schema.sql`) 추가.
 - `tsc --noEmit` + `next build` 통과 (`2.8s`).
+
+## 2026-12-13 (Day 3 — Vercel 실배포 검증 & SSR 타임존 하이드레이션 버그 해결)
+- Vercel 실배포 완료: `https://my-day-receipt.vercel.app`
+- 프로덕션 모바일(`390×844`) 7단계 종단 테스트 결과:
+  - 라이브 `/api/reply`: `1,213ms` (`source: "gemini"`), 라이브 `/api/receipt`: `1,120ms` (`source: "gemini"`), `drop-late-night-ko.wav` & `keepsake-ko.wav` HTTP 206 정상, `9:16` PNG(`1.5MB`) 정상, `KR→EN` 정상.
+  - **프로덕션 전용 버그 발견:** 첫 로드 시 콘솔에 `Uncaught Error: Minified React error #418` (Hydration Mismatch) 발생.
+  - **원인:** `MyDayReceiptApp.tsx`에서 `useMemo(() => getTimeOfDayDrop(), [])`로 초기 시간대 드롭을 결정 → Vercel SSR 서버는 `UTC(17시, afternoon)`, 한국 브라우저는 `KST(02시, late_night)`로 렌더링해 서버·클라이언트 HTML이 불일치.
+  - **해결:** 초기 상태는 고정 기본 슬롯(`drops[1]`)으로 SSR/클라이언트를 일치시키고, 마운트 직후 `useEffect` 안에서 `setDrop(getTimeOfDayDrop())`으로 사용자 현지 시간대 반영.

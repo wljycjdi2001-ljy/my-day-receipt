@@ -120,3 +120,18 @@
   - **Before → After:** `src/lib/gemini.ts`에 `generateWithRetryAndFailover()`를 추가해 `503`/`429`/`500` 같은 일시 오류 발생 시 `450ms` 뒤 1회 재시도하고, 그래도 실패하면 백업 모델(`gemini-2.5-flash-lite`)로 자동 전환한 뒤 최후에만 Fallback으로 내려가도록 개선했다. 재검증 결과 커스텀 입력(`"밤에 매운 떡볶이 먹고 산책하는 중"`)에서 `source: "gemini"`로 직전 야근 아아 기억을 자연스럽게 이어 언급하는 영수증이 정상 출력되었고, 8단계 전체가 콘솔·HTTP 에러 0건으로 통과했다.
 - **4. 연결고리:**
   외부 LLM API는 정상 코드에서도 일시적 `503`이 언제든 발생하므로, 단일 호출 대신 `짧은 대기 재시도 → 경량 백업 모델 전환 → 최후 Fallback` 3단 구조를 모든 생성 API(`/api/receipt`, `/api/reply`)의 기본 래퍼로 통일해 재사용한다.
+
+---
+
+## Entry #08 — 로컬에서는 안 보이다가 Vercel 실배포 직후 발생한 UTC·KST 타임존 불일치(`React Error #418`) 해결
+- **태그:** `#System`
+- **날짜:** 2026-12-13
+- **1. 배경 및 의도:**
+  글로벌 서비스(`KR / EN`)로 배포한 `https://my-day-receipt.vercel.app`에서 실제 모바일 브라우저로 종단 검증을 돌렸을 때, 콘솔 에러 없이 완전히 깨끗하게 동작하는지 확인하고자 했다.
+- **2. 설계 및 시도:**
+  `MyDayReceiptApp.tsx`는 접속 시간대(오전·오후·심야)에 맞춰 상단 `HARU'S DROP`을 다르게 보여주도록 `useMemo(() => getTimeOfDayDrop(), [])`로 초기 드롭을 계산했다.
+- **3. 충돌과 해결:**
+  - **기술적 오류:** 로컬 개발 환경에서는 서버와 브라우저가 둘 다 한국 시간(KST)이라 문제가 전혀 없었으나, Vercel 실배포 직후 첫 로드에서 `Uncaught Error: Minified React error #418`(하이드레이션 불일치)이 발생했다. 원인은 Vercel 서버(SSR)가 `UTC` 기준(오후 5시 → `afternoon` 슬롯)으로 HTML을 먼저 생성한 반면, 한국 사용자 브라우저는 `KST` 기준(새벽 2시 → `late_night` 슬롯)으로 이어받아 두 화면의 텍스트가 달라졌기 때문이었다.
+  - **Before → After:** 초기 렌더링 상태는 고정 기본 슬롯(`HARU_PERSONA.drops[1]`)으로 서버와 브라우저 출력을 완전히 일치시키고, 마운트 직후 `useEffect` 안에서 `setDrop(getTimeOfDayDrop())`을 호출해 사용자의 실제 현지 시간대로 갱신하도록 수정했다. 그 결과 어느 국가 타임존에서 접속해도 React 하이드레이션 에러가 발생하지 않으며 현지 시간대에 맞는 `HARU'S DROP`이 표시된다.
+- **4. 연결고리:**
+  글로벌 Next.js 앱에서 `new Date()`처럼 서버와 클라이언트의 시간대가 달라질 수 있는 UI는 초기 SSR 렌더에 직접 넣지 않고 마운트 이후(`useEffect`)에 계산하는 규칙을 고정한다.

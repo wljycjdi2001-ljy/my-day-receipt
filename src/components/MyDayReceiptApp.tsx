@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
@@ -75,10 +75,12 @@ export function MyDayReceiptApp() {
   const [unlockToast, setUnlockToast] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const drop = useMemo(() => getTimeOfDayDrop(), []);
+  // Deterministic initial drop avoids SSR (UTC on Vercel) vs client (KST/local) React #418 hydration mismatch
+  const [drop, setDrop] = useState(HARU_PERSONA.drops[1]);
 
   // Load saved guest state cleanly on mount (supports ?reset=1 for fresh demo replay)
   useEffect(() => {
+    setDrop(getTimeOfDayDrop());
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get("reset") === "1") {

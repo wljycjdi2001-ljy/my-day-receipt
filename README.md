@@ -3,7 +3,8 @@
 > **오늘 찍은 일상 사진 한 장을 AI 아티스트 `HARU`와 감열지 추억 영수증으로 주고받는 글로벌(`KR / EN`) 모바일 퍼스트 웹앱**  
 > JYP Blue Garage `[AI Artist / AI Product Engineer]` 포지션의 핵심 질문(*"대화를 나누는 것 이상으로 일상에 함께하고, 추억을 쌓으며, 관계가 발전하는 경험"*)에 답하기 위해 제작했습니다.
 
-- **라이브 데모:** *(Vercel 배포 URL 반영 예정)*
+- **라이브 데모 (로그인 없이 60초 체험):** https://my-day-receipt.vercel.app
+- **신규 유저 상태로 다시 체험:** https://my-day-receipt.vercel.app/?reset=1
 - **상세 트러블슈팅 기록:** [docs/engineering-log.md](docs/engineering-log.md)
 - **작업 중 원시 메모:** [docs/raw-notes.md](docs/raw-notes.md)
 
