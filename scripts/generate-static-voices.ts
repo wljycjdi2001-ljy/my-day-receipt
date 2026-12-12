@@ -55,8 +55,20 @@ async function main() {
 
   const jobs = [
     {
+      file: "drop-morning-ko.wav",
+      text: HARU_PERSONA.drops[0].voiceScript.ko,
+    },
+    {
       file: "drop-afternoon-ko.wav",
       text: HARU_PERSONA.drops[1].voiceScript.ko,
+    },
+    {
+      file: "drop-late-night-ko.wav",
+      text: HARU_PERSONA.drops[2].voiceScript.ko,
+    },
+    {
+      file: "sample-ticket-ko.wav",
+      text: HARU_PERSONA.samples[1].haruNoteWithMemory.ko,
     },
     {
       file: "keepsake-ko.wav",
@@ -64,8 +76,18 @@ async function main() {
     },
   ];
 
-  for (const job of jobs) {
-    await synthAoede(ai, job.text, path.join(dir, job.file));
+  for (let i = 0; i < jobs.length; i++) {
+    const job = jobs[i];
+    const outPath = path.join(dir, job.file);
+    if (fs.existsSync(outPath)) {
+      console.log(`SKIP (exists): ${job.file}`);
+      continue;
+    }
+    await synthAoede(ai, job.text, outPath);
+    // Polite spacing to respect Gemini TTS free-tier RPM
+    if (i < jobs.length - 1) {
+      await new Promise((r) => setTimeout(r, 15000));
+    }
   }
 }
 

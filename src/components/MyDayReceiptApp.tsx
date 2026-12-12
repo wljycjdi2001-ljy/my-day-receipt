@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { getTimeOfDayDrop, HARU_PERSONA } from "@/lib/artists/haru";
+import { trackFunnelEvent } from "@/lib/analytics";
 import { compressImageForUpload } from "@/lib/image-client";
 import {
   playKeepsakeUnlockSfx,
@@ -102,6 +103,7 @@ export function MyDayReceiptApp() {
       // Ignore corrupt storage
     }
     setHydrated(true);
+    trackFunnelEvent("visit", "ko");
   }, []);
 
   // Persist guest state
@@ -131,6 +133,9 @@ export function MyDayReceiptApp() {
         playKeepsakeUnlockSfx(muted);
         setUnlockToast(true);
         setTimeout(() => setUnlockToast(false), 4500);
+        trackFunnelEvent("keepsake_unlocked", locale, {
+          viaInstaBonus: extraBonus,
+        });
       }
       return {
         ...prev,
@@ -178,9 +183,12 @@ export function MyDayReceiptApp() {
       let imageMimeType: string | undefined;
 
       if (!sampleId && selectedFile) {
+        trackFunnelEvent("photo_upload", locale);
         const compressed = await compressImageForUpload(selectedFile);
         imageBase64 = compressed.base64;
         imageMimeType = compressed.mimeType;
+      } else if (sampleId) {
+        trackFunnelEvent("sample_click", locale, { sampleId });
       }
 
       const res = await fetch("/api/receipt", {
@@ -210,6 +218,11 @@ export function MyDayReceiptApp() {
 
       const newReceipt: ReceiptRecord = data.receipt;
       playThermalPrintSfx(muted);
+      trackFunnelEvent("receipt_printed", locale, {
+        kind: newReceipt.kind,
+        source: newReceipt.source || "unknown",
+        latencyMs: newReceipt.latencyMs || 0,
+      });
       setReceipts((prev) => [newReceipt, ...prev]);
       setMemories(data.memories || memories);
       if (data.haruDropPsByLocale) {
@@ -268,6 +281,7 @@ export function MyDayReceiptApp() {
 
     if (res.ok) {
       const data = await res.json();
+      trackFunnelEvent("reply_sent", locale, { source: data.source || "unknown" });
       setReceipts((prev) =>
         prev.map((r) =>
           r.id === receiptId
@@ -279,6 +293,7 @@ export function MyDayReceiptApp() {
   }
 
   function handleShareSuccess() {
+    trackFunnelEvent("share_card_exported", locale);
     advanceKeepsakeSlot(true);
   }
 

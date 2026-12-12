@@ -147,6 +147,9 @@ export const HARU_PERSONA: ArtistPersona = {
         en: "Running to vocal warm-up with hot yuzu tea. How did your morning start?",
       },
       voiceDurationSec: 5,
+      cachedVoiceUrl: {
+        ko: "/voices/drop-morning-ko.wav",
+      },
     },
     {
       slot: "afternoon",
@@ -212,6 +215,9 @@ export const HARU_PERSONA: ArtistPersona = {
         en: "Stuck on verse two again so I bought gummies. Are you still up?",
       },
       voiceDurationSec: 6,
+      cachedVoiceUrl: {
+        ko: "/voices/drop-late-night-ko.wav",
+      },
     },
   ],
   samples: [
@@ -297,7 +303,10 @@ export const HARU_PERSONA: ArtistPersona = {
         ko: "P.S. [FIRST TAKE] 티켓 보여준 뒤로 연습이 배로 재밌어졌어. 무대 기대해 줘.",
         en: "P.S. Ever since you showed me that [FIRST TAKE] ticket, rehearsals hit different.",
       },
-      voiceDurationSec: 8,
+      voiceDurationSec: 9,
+      cachedVoiceUrl: {
+        ko: "/voices/sample-ticket-ko.wav",
+      },
     },
   ],
   keepsake: {

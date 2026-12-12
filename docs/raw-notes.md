@@ -73,3 +73,14 @@
   - 추가 발견 소소 이슈: `voiceDurationSec === 10`일 때 `0:010` 표기, 한국어 커스텀 영수증 출력 후 `EN` 전환 시 한국어 `P.S.` 잔류, 신규 세션 재체험용 `?reset=1` 부재.
   - 해결: `src/lib/gemini.ts`에 `generateWithRetryAndFailover()` (`503/429` 시 `450ms` 대기 후 1회 재시도 → 백업 모델 `gemini-2.5-flash-lite` 전환) 추가, `padStart(2, "0")` 및 `{ ko?, en? }` 언어별 `P.S.` 분리, `?reset=1` 지원 추가.
   - 재검증 결과: **8/8 전체 PASS** (`source: "gemini"`, 기억 콜백 정상 출력, `0:10` 정상, `KR→EN` 전환 깨끗, 콘솔/HTTP 에러 0건).
+
+## 2026-12-12 (Day 2 — 전 시간대 정적 보이스 완성 & 퍼널 계측 준비)
+- 전 시간대 `0ms` 정적 보이스 6종 완성 (`public/voices/`):
+  - `drop-morning-ko.wav` (`17.1s`, `252KB`)
+  - `drop-afternoon-ko.wav` (`6.7s`, `346KB`)
+  - `drop-late-night-ko.wav` (`14.8s`, `260KB`)
+  - `sample-coffee-ko.wav` (`8.3s`, `497KB`)
+  - `sample-ticket-ko.wav` (`59.0s` — 무료 RPM 대기 발생, 사전 정적 캐싱 필요성 재입증, `446KB`)
+  - `keepsake-ko.wav` (`7.4s`, `532KB`)
+- 실유저 테스트용 퍼널 계측 API(`src/app/api/events/route.ts`) + 클라이언트 fire-and-forget 트래커(`src/lib/analytics.ts`) + 선택형 Supabase 스키마(`supabase/schema.sql`) 추가.
+- `tsc --noEmit` + `next build` 통과 (`2.8s`).
